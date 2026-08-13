@@ -13,7 +13,7 @@ export default function AdminShowsPage() {
   const [movie_tittle, setMovieTitle] = useState("");
   const [room, setRoom] = useState("");
   const [price, setPrice] = useState<number | null>(null);
-  const [available_seats, setAvailableSeats] = useState("");
+  const [available_seats, setAvailableSeats] = useState<number | string>("");
   const [editId, setEditId] = useState<number | null>(null);
   const [error, setError] = useState("");
 
@@ -32,13 +32,37 @@ export default function AdminShowsPage() {
   const save = async () => {
     try {
       setError("");
-      if (!movie_tittle.trim()) return setError("Titulo requerido");
 
-      if (editId) await updateShowApi(editId, movie_tittle.trim());
-      else await createShowApi(movie_tittle.trim());
+      if (!movie_tittle.trim()) return setError("Título requerido");
+      if (!room.trim()) return setError("Sala requerida");
+      if (price === null) return setError("Precio requerido");
+
+      const parsedAvailableSeats = Number(available_seats);
+      if (!Number.isFinite(parsedAvailableSeats) || parsedAvailableSeats < 0) {
+        return setError("Asientos requeridos");
+      }
+
+      const data = {
+        movie_tittle: movie_tittle.trim(),
+        room: room.trim(),
+        price: price,
+        available_seats: parsedAvailableSeats,
+      };
+
+      const payload = JSON.stringify(data);
+
+      if (editId !== null) {
+        await updateShowApi(editId, payload);
+      } else {
+        await createShowApi(payload);
+      }
 
       setMovieTitle("");
+      setRoom("");
+      setPrice(null);
+      setAvailableSeats("");
       setEditId(null);
+
       await load();
     } catch {
       setError("No se pudo guardar show. ¿Token admin?");
@@ -50,6 +74,7 @@ export default function AdminShowsPage() {
     setMovieTitle(m.movie_tittle);
     setRoom(m.room);
     setPrice(m.price);
+    setAvailableSeats(m.available_seats);
   };
 
   const remove = async (id: number) => {
@@ -69,10 +94,46 @@ export default function AdminShowsPage() {
 
         {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 2 }}>
-          <TextField label="MovieTitle show" value={movie_tittle} onChange={(e) => setMovieTitle(e.target.value)} fullWidth />
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 2, alignItems: "stretch" }}>
+          <TextField
+            label="MovieTitle show"
+            value={movie_tittle}
+            onChange={(e) => setMovieTitle(e.target.value)}
+            fullWidth
+          />
+          <TextField
+            label="Sala"
+            value={room}
+            onChange={(e) => setRoom(e.target.value)}
+            fullWidth
+          />
+          <TextField
+            label="Precio"
+            type="number"
+            value={price ?? ""}
+            onChange={(e) => setPrice(e.target.value === "" ? null : Number(e.target.value))}
+            fullWidth
+          />
+          <TextField
+            label="Asientos disponibles"
+            type="number"
+            value={available_seats}
+            onChange={(e) => setAvailableSeats(e.target.value)}
+            fullWidth
+          />
           <Button variant="contained" onClick={save}>{editId ? "Actualizar" : "Crear"}</Button>
-          <Button variant="outlined" onClick={() => { setMovieTitle(""); setEditId(null); }}>Limpiar</Button>
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setMovieTitle("");
+              setRoom("");
+              setPrice(null);
+              setAvailableSeats("");
+              setEditId(null);
+            }}
+          >
+            Limpiar
+          </Button>
           <Button variant="outlined" onClick={load}>Refrescar</Button>
         </Stack>
 
